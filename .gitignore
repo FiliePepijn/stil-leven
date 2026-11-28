@@ -1,5 +1,3 @@
 node_modules
-dist
-.blender-toolkit
-.claude
-.DS_Store
+.wrangler
+.dev.vars

@@ -1,0 +1,143 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Teken een bloem · Samen een boeket</title><style>
+@font-face{font-family:Bricolage;src:url('bricolage.ttf') format('truetype');font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#edeae3;color:#252722;font:16px Bricolage,Arial,sans-serif;display:grid;grid-template-rows:auto 1fr;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 28px;border-bottom:1px solid #d4d0c7}
+.brand{font-size:26px;letter-spacing:-.7px}
+.progress{display:flex;align-items:center;gap:14px;font-size:16px;color:#4e574a}.bar{width:180px;height:8px;background:#d7d4c9;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#3c4937;transition:width .6s}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;padding:22px 28px 26px;min-height:0}
+.paper{position:relative;background:#f8f6ef;border:1px solid #cccfc2;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{display:block;max-width:100%;max-height:100%;aspect-ratio:600/480;width:100%;touch-action:none;background:#fffdf7}
+.hint{pointer-events:none;position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#929789;gap:10px;font-size:26px}.hint span{font-size:16px}
+aside{display:flex;flex-direction:column;gap:18px;min-height:0;overflow:auto}
+.ref{display:flex;gap:14px;align-items:center;font-size:14px;line-height:1.4;color:#62685f}.ref img{width:74px;height:auto;border:4px solid #403725;box-shadow:0 0 0 2px #746246;flex:none}.ref strong{display:block;color:#252722;font-size:15px;font-weight:400}
+h2{font-size:15px;font-weight:400;color:#62685f;margin:0 0 8px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mode{display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:1.5px solid #aeb4a5;color:#46543d;padding:14px 8px;font-size:17px;border-radius:10px}.mode[aria-pressed=true]{background:#3c4937;color:#fffaf0;border-color:#3c4937}.mode svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.colors{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.swatch{aspect-ratio:1;border-radius:50%;background:var(--color);border:4px solid #edeae3;box-shadow:0 0 0 1px #0002}.swatch[aria-pressed=true]{box-shadow:0 0 0 3px #3c4937}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.minor{background:#e3e0d5;border:0;border-radius:10px;padding:14px;font-size:17px;color:#3e473d}
+.example{background:none;border:0;padding:4px 0;color:#5b6a52;text-decoration:underline;text-underline-offset:3px;font-size:15px;text-align:left}
+#status{font-size:15px;line-height:1.45;color:#657460;margin:0;min-height:44px}
+#add{margin-top:auto;width:100%;padding:22px;background:#3c4937;color:#fff9ec;border:0;border-radius:12px;font-size:21px;display:flex;justify-content:space-between}
+/* Thank-you overlay */
+.thanks{position:fixed;inset:0;background:#252f27f2;color:#eee9dd;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px;padding:40px;opacity:0;pointer-events:none;transition:opacity .4s}.thanks.show{opacity:1;pointer-events:auto}
+.thanks img{width:200px;height:200px;background:#f8f6ef;border:10px solid #403725;box-shadow:0 0 0 3px #746246,0 18px 30px #0006;transform:translateY(30px) scale(.9);transition:transform .7s cubic-bezier(.2,.8,.3,1)}.thanks.show img{transform:none}
+.thanks h3{font-size:40px;font-weight:400;letter-spacing:-1px;margin:8px 0 0}.thanks p{font-size:19px;line-height:1.5;max-width:520px;margin:0;color:#c9cfbf}.thanks small{font-size:14px;color:#9aa596;margin-top:10px}
+.offline{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#8c3b2b;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;display:none}.offline.show{display:block}
+@media(orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}aside{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;overflow:visible}.ref,#status,#add,.example{grid-column:1/-1}#add{margin-top:0}}
+@media(prefers-reduced-motion:reduce){.thanks img{transition:none}}
+</style></head><body>
+<header><div class="brand">Samen een boeket</div><div class="progress"><span id="count">…</span><div class="bar"><i id="bar" style="width:0"></i></div></div></header>
+<main>
+  <div class="paper"><canvas id="drawing" width="600" height="480" aria-label="Teken hier je bloem"></canvas><div id="hint" class="hint">Teken hier je bloem<span>Met je vinger of pen</span></div></div>
+  <aside>
+    <div class="ref"><img src="de-heem.jpg" alt=""><div><strong>Kijk naar het schilderij</strong>Kies een bloem die je opvalt bij De Heem, of bedenk je eigen bloem.</div></div>
+    <div><h2>Gereedschap</h2><div class="modes" role="group" aria-label="Tekengereedschap"><button class="mode" id="draw-mode" aria-pressed="true">✎ Tekenen</button><button class="mode" id="fill-mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 10 10-7 7-10-10 7-7zm-3 9h11M8 1v8M20 14s-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z"/></svg>Vullen</button></div></div>
+    <div><h2>Kleur</h2><div class="colors" aria-label="Tekenkleur"></div></div>
+    <div class="actions"><button class="minor" id="undo">↶ Terug</button><button class="minor" id="clear">Wis alles</button></div>
+    <button class="example" id="example">Begin met een voorbeeldbloem</button>
+    <p id="status" role="status" aria-live="polite">Teken de omtrek, sluit de lijnen en kleur haar in met Vullen.</p>
+    <button id="add" disabled><span>Zet mijn bloem in de vaas</span><span>↑</span></button>
+  </aside>
+</main>
+<div class="thanks" id="thanks" role="dialog" aria-live="assertive"><img id="thanks-img" alt="Jouw bloem"><h3 id="thanks-title">Je bloem staat in de vaas</h3><p id="thanks-text"></p><small>Tik om verder te gaan</small></div>
+<div class="offline" id="offline">Geen verbinding met de galerij</div>
+<script src="bouquet.js"></script>
+<script>
+/* Find a connected colour region without changing the original pixel data. */
+function findFillRegion(data, width, height, x, y) {
+  const start = Math.floor(y) * width + Math.floor(x);
+  if (x < 0 || y < 0 || x >= width || y >= height) return null;
+  const offset = start * 4, target = Array.from(data.slice(offset, offset + 4));
+  const seen = new Uint8Array(width * height), queue = new Int32Array(width * height);
+  let head = 0, tail = 1, touchesEdge = false; queue[0] = start; seen[start] = 1;
+  const matches = pixel => {
+    const i = pixel * 4;
+    if (target[3] < 32) return data[i + 3] < 100;
+    return Math.abs(data[i+3]-target[3]) < 70 && [0,1,2].every(c => Math.abs(data[i+c]-target[c]) < 45);
+  };
+  while (head < tail) {
+    const pixel = queue[head++], px = pixel % width, py = Math.floor(pixel / width);
+    if (px === 0 || py === 0 || px === width-1 || py === height-1) touchesEdge = true;
+    const neighbours = [];
+    if (px > 0) neighbours.push(pixel-1);
+    if (px < width-1) neighbours.push(pixel+1);
+    if (py > 0) neighbours.push(pixel-width);
+    if (py < height-1) neighbours.push(pixel+width);
+    for (const next of neighbours) if (!seen[next]) { seen[next] = 1; if (matches(next)) queue[tail++] = next; }
+  }
+  return {pixels: queue.slice(0,tail), touchesEdge};
+}
+
+const $=s=>document.querySelector(s), canvas=$('#drawing'), ctx=canvas.getContext('2d');
+const palette=['#d991aa','#d9b55d','#b4a6d1','#eae1c6','#729c73','#db845b'], names=['Roze','Geel','Lila','Crème','Groen','Oranje'];
+let color=palette[0], strokes=[], active=null, busy=false, mode='draw', version=-1, lastTouch=Date.now();
+const HELP={draw:'Teken de omtrek, sluit de lijnen en kleur haar in met Vullen.',fill:'Kies een kleur en tik binnen een gesloten vlak.'};
+
+palette.forEach((c,i)=>{const b=document.createElement('button');b.className='swatch';b.style.setProperty('--color',c);b.setAttribute('aria-label',names[i]);b.setAttribute('aria-pressed',i===0);b.onclick=()=>{color=c;document.querySelectorAll('.swatch').forEach(x=>x.setAttribute('aria-pressed',x===b))};$('.colors').append(b)});
+
+function paint(){
+  ctx.clearRect(0,0,600,480);ctx.lineCap='round';ctx.lineJoin='round';
+  for(const s of strokes){
+    if(s.kind==='fill'){ctx.putImageData(s.image,0,0);continue}
+    ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=7;ctx.beginPath();s.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+    if(s.points.length===1){ctx.beginPath();ctx.arc(s.points[0].x,s.points[0].y,3.5,0,Math.PI*2);ctx.fill()}
+  }
+  $('#hint').style.display=strokes.length?'none':'grid';
+  $('#add').disabled=!strokes.length||busy;$('#undo').disabled=!strokes.length||busy;$('#clear').disabled=!strokes.length||busy;$('#example').disabled=busy;
+}
+function point(e){const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(599,(e.clientX-r.left)*600/r.width)),y:Math.max(0,Math.min(479,(e.clientY-r.top)*480/r.height))}}
+canvas.onpointerdown=e=>{lastTouch=Date.now();if(busy||active)return;e.preventDefault();if(mode==='fill'){fillAt(point(e));return}canvas.setPointerCapture(e.pointerId);active={color,points:[point(e)],id:e.pointerId};strokes.push(active);paint()};
+canvas.onpointermove=e=>{if(active&&active.id===e.pointerId){for(const ev of e.getCoalescedEvents?.()||[e])active.points.push(point(ev));paint()}};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>active=null;
+$('#undo').onclick=()=>{strokes.pop();paint()};$('#clear').onclick=()=>{strokes=[];paint()};
+
+function setMode(next){mode=next;$('#draw-mode').setAttribute('aria-pressed',next==='draw');$('#fill-mode').setAttribute('aria-pressed',next==='fill');$('#status').textContent=HELP[next]}
+$('#draw-mode').onclick=()=>setMode('draw');$('#fill-mode').onclick=()=>setMode('fill');
+function fillAt(p){
+  if(!strokes.length){$('#status').textContent='Teken eerst een gesloten vorm of begin met de voorbeeldbloem.';return}
+  const image=ctx.getImageData(0,0,600,480),region=findFillRegion(image.data,600,480,p.x,p.y);
+  if(!region||region.touchesEdge){$('#status').textContent='Dit vlak is nog open. Sluit de omtrek met Tekenen en probeer opnieuw.';return}
+  const rgb=color.slice(1).match(/../g).map(v=>parseInt(v,16));
+  if(!region.pixels.some(px=>rgb.some((v,c)=>image.data[px*4+c]!==v)||image.data[px*4+3]!==255))return;
+  for(const px of region.pixels){const i=px*4;image.data[i]=rgb[0];image.data[i+1]=rgb[1];image.data[i+2]=rgb[2];image.data[i+3]=255}
+  strokes.push({kind:'fill',image});paint();$('#status').textContent='Ingekleurd. Je kunt nog een vlak kiezen of een stap teruggaan.';
+}
+$('#example').onclick=()=>{if(busy)return;strokes=[];setMode('draw');for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2,points=[];for(let j=0;j<=50;j++){const t=j/50*Math.PI*2;points.push({x:300+Math.cos(a)*67+Math.cos(t)*43,y:230+Math.sin(a)*67+Math.sin(t)*43})}strokes.push({color,points})}const points=[];for(let j=0;j<=40;j++){const a=j/40*Math.PI*2;points.push({x:300+Math.cos(a)*27,y:230+Math.sin(a)*27})}strokes.push({color:'#d9b55d',points});paint()};
+
+/* Crop the drawing to its bounding box and scale it to a 180px flower. */
+function exportFlower(){
+  const pts=strokes.filter(s=>s.points).flatMap(s=>s.points),xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  const x=Math.max(0,Math.min(...xs)-8),y=Math.max(0,Math.min(...ys)-8),w=Math.min(600-x,Math.max(...xs)-x+8),h=Math.min(480-y,Math.max(...ys)-y+8);
+  const c=document.createElement('canvas');c.width=c.height=180;const scale=160/Math.max(w,h);
+  c.getContext('2d').drawImage(canvas,x,y,w,h,(180-w*scale)/2,(180-h*scale)/2,w*scale,h*scale);return c.toDataURL();
+}
+
+function showProgress(s){const n=s.current.length;$('#count').textContent=`Stilleven nr. ${s.wallCount+1} · ${n} van ${PER_PAINTING} bloemen`;$('#bar').style.width=`${n/PER_PAINTING*100}%`}
+let thanksTimer;
+function closeThanks(){clearTimeout(thanksTimer);$('#thanks').classList.remove('show');busy=false;strokes=[];setMode('draw');paint()}
+$('#thanks').onclick=closeThanks;
+
+$('#add').onclick=async()=>{
+  if(!strokes.length||busy)return;busy=true;paint();
+  const img=exportFlower();
+  let s;try{s=await postFlower(img)}catch{busy=false;paint();$('#status').textContent='Versturen lukte niet. Controleer de wifi en probeer opnieuw.';return}
+  version=s.version;showProgress(s);
+  $('#thanks-img').src=img;
+  if(s.completed){$('#thanks-title').textContent='Jouw bloem maakte het af!';$('#thanks-text').textContent=`Stilleven nr. ${s.wallCount} is compleet en hangt nu aan de muur in de galerij. Er staat een nieuwe lege vaas klaar.`}
+  else{const left=PER_PAINTING-s.current.length;$('#thanks-title').textContent='Je bloem staat in de vaas';$('#thanks-text').textContent=`Kijk op het grote scherm. Nog ${left} ${left===1?'bloem':'bloemen'} en het schilderij gaat naar de muur.`}
+  $('#thanks').classList.add('show');thanksTimer=setTimeout(closeThanks,7000);
+};
+
+async function sync(){try{const s=await fetchState(version);$('#offline').classList.remove('show');if(!s.unchanged){version=s.version;showProgress(s)}}catch{$('#offline').classList.add('show')}}
+setInterval(sync,5000);sync();
+/* Kiosk: clear an abandoned drawing after two minutes without touches. */
+document.addEventListener('pointerdown',()=>lastTouch=Date.now(),true);
+setInterval(()=>{if(!busy&&strokes.length&&Date.now()-lastTouch>120000){strokes=[];setMode('draw');paint()}},10000);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+paint();
+</script></body></html>
